@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { unstable_noStore as noStore } from "next/cache";
-import { Card, Row, Col, Statistic, Tag, Table, Tabs, Collapse, Empty } from "antd";
-import type { ColumnsType } from "antd/es/table";
+import { Card, Row, Col, Statistic, Tag, Tabs, Collapse, Empty } from "antd";
 import { prisma } from "@/lib/prisma";
 
 import { AccountIssuesTable, AccountChecksTable } from "@/features/accounts/components/AccountDetailsTables";

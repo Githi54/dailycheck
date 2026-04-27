@@ -5,6 +5,7 @@ import Link from "next/link";
 
 const NAV_ITEMS = [
   { key: "/", label: "Dashboard" },
+  { key: "/accounts", label: "Accounts" },
   { key: "/issues", label: "Issues" },
   { key: "/checks", label: "Check Runs" },
 ];

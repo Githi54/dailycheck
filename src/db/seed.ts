@@ -1,4 +1,3 @@
-import { CheckTrigger } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import {
   buildImportedAccounts,
@@ -6,7 +5,6 @@ import {
   buildImportedStatSnapshots,
   loadImportedRows
 } from "./csvImport";
-import { runCheckService } from "../modules/check/checkService";
 
 async function main() {
   const existingAccounts = await prisma.account.count();
@@ -21,6 +19,7 @@ async function main() {
   const campaigns = buildImportedCampaigns(rows);
   const statSnapshots = buildImportedStatSnapshots(rows);
 
+  console.log(`Seeding ${accounts.length} accounts...`);
   for (const account of accounts) {
     await prisma.account.create({
       data: {
@@ -33,22 +32,17 @@ async function main() {
   }
 
   const accountRecords = await prisma.account.findMany({
-    select: {
-      id: true,
-      externalId: true
-    }
+    select: { id: true, externalId: true }
   });
 
   const accountIdByExternalId = new Map(
     accountRecords.map((record) => [record.externalId, record.id] as const)
   );
 
+  console.log(`Seeding ${campaigns.length} campaigns...`);
   for (const campaign of campaigns) {
     const accountId = accountIdByExternalId.get(campaign.accountExternalId);
-
-    if (!accountId) {
-      throw new Error(`Missing account for campaign ${campaign.externalId}.`);
-    }
+    if (!accountId) continue;
 
     await prisma.campaign.create({
       data: {
@@ -61,34 +55,23 @@ async function main() {
   }
 
   const campaignRecords = await prisma.campaign.findMany({
-    select: {
-      id: true,
-      externalId: true
-    }
+    select: { id: true, externalId: true }
   });
 
   const campaignIdByExternalId = new Map(
     campaignRecords.map((record) => [record.externalId, record.id] as const)
   );
 
+  console.log(`Seeding ${statSnapshots.length} stat snapshots...`);
   await prisma.stats.createMany({
     data: statSnapshots.map((snapshot) => {
       const accountId = accountIdByExternalId.get(snapshot.accountExternalId);
-
-      if (!accountId) {
-        throw new Error(`Missing account mapping for ${snapshot.accountExternalId}.`);
-      }
-
       const campaignId = snapshot.campaignExternalId
         ? campaignIdByExternalId.get(snapshot.campaignExternalId) ?? null
         : null;
 
-      if (snapshot.campaignExternalId && !campaignId) {
-        throw new Error(`Missing campaign mapping for ${snapshot.campaignExternalId}.`);
-      }
-
       return {
-        accountId,
+        accountId: accountId!,
         campaignId,
         externalObjectId: snapshot.externalObjectId,
         externalObjectName: snapshot.externalObjectName,
@@ -118,12 +101,7 @@ async function main() {
     })
   });
 
-  const summary = await runCheckService(CheckTrigger.SEED);
-
-  console.log("Seed completed from local data.json.");
-  console.log(
-    `Accounts: ${accounts.length}, campaigns: ${campaigns.length}, stats: ${statSnapshots.length}, checks: ${summary.checksCreated}, issues: ${summary.issuesCreated}`
-  );
+  console.log("Seed completed. Run your n8n workflow to generate the first set of issues.");
 }
 
 main()

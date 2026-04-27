@@ -1,18 +1,8 @@
-import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
-import { Card, Table, Tag, Empty } from "antd";
-import type { ColumnsType } from "antd/es/table";
+import { Card, Empty } from "antd";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
-
-function fmtDate(value: Date | null | undefined) {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(value);
-}
 
 import AccountsListTable from "@/features/accounts/components/AccountsListTable";
 import { AccountsListRow as AccountRow } from "@/types";

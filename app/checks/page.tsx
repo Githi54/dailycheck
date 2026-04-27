@@ -1,7 +1,5 @@
-import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
-import { Card, Row, Col, Statistic, Table, Tag, Empty } from "antd";
-import type { ColumnsType } from "antd/es/table";
+import { Card, Row, Col, Statistic, Empty } from "antd";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";

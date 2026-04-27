@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
-import { Card, Table, Tag, Empty } from "antd";
-import type { ColumnsType } from "antd/es/table";
+import { Card, Tag, Empty } from "antd";
 import { prisma } from "@/lib/prisma";
 
 import IssuesTable from "@/features/issues/components/IssuesTable";

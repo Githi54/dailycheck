@@ -1,0 +1,126 @@
+{
+  "name": "DailyCheck - Assessment Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "triggerTimes": {
+          "item": [
+            {
+              "mode": "everyDay",
+              "hour": 2
+            }
+          ]
+        }
+      },
+      "id": "trigger-schedule",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        250,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id as accountId, a.name as accountName, c.id as campaignId, c.name as campaignName, s.last7Impressions, s.prev7Impressions, s.last7Clicks, s.prev7Clicks, s.last7Cost, s.prev7Cost, s.last7Conversions, s.prev7Conversions, s.detectedAt FROM accounts a JOIN campaigns c ON a.id = c.accountId JOIN stats s ON c.id = s.campaignId WHERE s.id IN (SELECT MAX(id) FROM stats GROUP BY campaignId);"
+      },
+      "id": "mysql-fetch",
+      "name": "Fetch Campaigns Data",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        500,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst accountsMap = {};\n\n// Group by account\nitems.forEach(({ json: row }) => {\n  if (!accountsMap[row.accountId]) {\n    accountsMap[row.accountId] = { accountId: row.accountId, campaigns: [], totalConversions: 0 };\n  }\n  accountsMap[row.accountId].campaigns.push(row);\n  accountsMap[row.accountId].totalConversions += (row.last7Conversions || 0);\n});\n\nconst now = new Date();\nconst formatDate = (date) => date.toISOString().slice(0, 19).replace('T', ' ');\nconst dt = formatDate(now);\n\nconst checksValues = [];\nconst issuesValues = [];\nconst logsValues = [];\n\nfor (const accId in accountsMap) {\n  const acc = accountsMap[accId];\n  const checkId = 'chk_' + Math.random().toString(36).substr(2, 9);\n  \n  // 3. \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430 \u0430\u043a\u0430\u0443\u043d\u0442\u0430: >= 1 -> passed, 0 -> failed\n  const passed = acc.totalConversions >= 1;\n  const status = passed ? 'PASSED' : 'FAILED';\n  \n  checksValues.push(`('${checkId}', '${acc.accountId}', '${status}', 'SCHEDULED', '${dt}', '${dt}')`);\n\n  // 2. \u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430 \u043a\u0430\u043c\u043f\u0430\u043d\u0456\u0439\n  let issuesCount = 0;\n  acc.campaigns.forEach(c => {\n    // Edge case 3: \u0414\u0456\u043b\u0435\u043d\u043d\u044f \u043d\u0430 0 \n    // Edge case 2: Null \u0437\u043d\u0430\u0447\u0435\u043d\u043d\u044f\n    // \u0424\u0443\u043d\u043a\u0446\u0456\u044f ratio \u0431\u0435\u0437\u043f\u0435\u0447\u043d\u043e \u043f\u043e\u0432\u0435\u0440\u043d\u0435 null, \u044f\u043a\u0449\u043e \u0437\u043d\u0430\u043c\u0435\u043d\u043d\u0438\u043a (d) \u0434\u043e\u0440\u0456\u0432\u043d\u044e\u0454 0 \u0430\u0431\u043e \u0432\u0456\u0434\u0441\u0443\u0442\u043d\u0456\u0439\n    const ratio = (n, d) => (d && d > 0 && n != null) ? (n / d) : null;\n    \n    const currCtr = ratio(c.last7Clicks, c.last7Impressions);\n    const prevCtr = ratio(c.prev7Clicks, c.prev7Impressions);\n    const currCpc = ratio(c.last7Cost, c.last7Clicks);\n    const prevCpc = ratio(c.prev7Cost, c.prev7Clicks);\n    const currCpa = ratio(c.last7Cost, c.last7Conversions);\n    const prevCpa = ratio(c.prev7Cost, c.prev7Conversions);\n    \n    // Edge case 1: \u0412\u0456\u0434\u0441\u0443\u0442\u043d\u0456\u0441\u0442\u044c prev_7_days \n    // \u041c\u0438 \u0441\u0442\u0440\u043e\u0433\u043e \u043f\u0435\u0440\u0435\u0432\u0456\u0440\u044f\u0454\u043c\u043e, \u0449\u043e \u0437\u043d\u0430\u0447\u0435\u043d\u043d\u044f != null \u043f\u0435\u0440\u0435\u0434 \u043f\u043e\u0440\u0456\u0432\u043d\u044f\u043d\u043d\u044f\u043c\n    // \u042f\u043a\u0449\u043e prev_7_days \u0432\u0456\u0434\u0441\u0443\u0442\u043d\u0456, \u043f\u043e\u0440\u0456\u0432\u043d\u044f\u043d\u043d\u044f \u043d\u0435 \u0432\u0456\u0434\u0431\u0443\u0434\u0435\u0442\u044c\u0441\u044f \u0456 false-positive \u0442\u0440\u0438\u0433\u0435\u0440\u0456\u0432 \u043d\u0435 \u0431\u0443\u0434\u0435\n    if (currCtr != null && prevCtr != null && currCtr < prevCtr) { issuesCount++; addIssue(acc.accountId, c.campaignId, checkId, 'CTR decreased', c.last7Clicks, c.prev7Clicks); }\n    if (c.last7Impressions != null && c.prev7Impressions != null && c.last7Impressions < c.prev7Impressions) { issuesCount++; addIssue(acc.accountId, c.campaignId, checkId, 'Impressions decreased', c.last7Impressions, c.prev7Impressions); }\n    if (currCpc != null && prevCpc != null && currCpc > prevCpc) { issuesCount++; addIssue(acc.accountId, c.campaignId, checkId, 'Avg CPC increased', currCpc, prevCpc); }\n    if (c.last7Conversions != null && c.prev7Conversions != null && c.last7Conversions < c.prev7Conversions) { issuesCount++; addIssue(acc.accountId, c.campaignId, checkId, 'Conversions decreased', c.last7Conversions, c.prev7Conversions); }\n    if (currCpa != null && prevCpa != null && currCpa > prevCpa) { issuesCount++; addIssue(acc.accountId, c.campaignId, checkId, 'Cost per conversion increased', currCpa, prevCpa); }\n  });\n\n  // 4. \u041b\u043e\u0433\u0443\u0432\u0430\u043d\u043d\u044f (\u041f\u0456\u0441\u043b\u044f \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u043d\u044f \u043f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0438 \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u0430)\n  // \u0417\u0430 \u0432\u0438\u043c\u043e\u0433\u0430\u043c\u0438: {\"account_id\":\"...\", \"type\":\"check_completed\", \"checked_at\":\"timestamp\"}\n  const logData = {\n    account_id: acc.accountId,\n    type: \"check_completed\",\n    checked_at: dt\n  };\n  \n  // \u0417\u0431\u0435\u0440\u0456\u0433\u0430\u0454\u043c\u043e \u043b\u043e\u0433 \u0432 \u0411\u0414 (\u0432 \u043a\u043e\u043b\u043e\u043d\u043a\u0443 meta). \u041d\u0430 UI \u0432\u0438\u0432\u0435\u0434\u0435\u0442\u044c\u0441\u044f \u0441\u0430\u043c\u0435 \u0432\u0456\u043d.\n  logsValues.push(`('log_${Math.random().toString(36).substr(2, 9)}', '${acc.accountId}', '${checkId}', 'INFO', 'check_completed', '${JSON.stringify(logData)}', '${dt}')`);\n}\n\n// \u0424\u0443\u043d\u043a\u0446\u0456\u044f \u0437\u0430\u043f\u0438\u0441\u0443 \u043f\u0440\u043e\u0431\u043b\u0435\u043c\u0438 \nfunction addIssue(accountId, campaignId, checkId, triggerStr, lastV, prevV) {\n  const issueId = 'iss_' + Math.random().toString(36).substr(2, 9);\n  const lv = lastV || 0, pv = prevV || 0;\n  issuesValues.push(`('${issueId}', '${accountId}', '${campaignId}', '${checkId}', '${triggerStr}', 'MEDIUM', 'Triggered by n8n', ${lv}, ${pv}, '${dt}', '${dt}')`);\n}\n\nconst outputQueries = [];\nif (checksValues.length > 0) outputQueries.push({\n  json: { query: `INSERT INTO account_checks (id, accountId, status, triggeredBy, startedAt, updatedAt) VALUES ${checksValues.join(',')}` }\n});\nif (issuesValues.length > 0) outputQueries.push({\n  json: { query: `INSERT INTO issues (id, accountId, campaignId, accountCheckId, rule, severity, message, currentValue, previousValue, detectedAt, updatedAt) VALUES ${issuesValues.join(',')}` }\n});\nif (logsValues.length > 0) outputQueries.push({\n  json: { query: `INSERT INTO account_logs (id, accountId, accountCheckId, level, message, meta, createdAt) VALUES ${logsValues.join(',')}` }\n});\n\nreturn outputQueries;"
+      },
+      "id": "code-logic",
+      "name": "Assess Business Rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        720,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.query }}"
+      },
+      "id": "mysql-insert-all",
+      "name": "Execute DB Inserts",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        380
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Campaigns Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Campaigns Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Campaigns Data": {
+      "main": [
+        [
+          {
+            "node": "Assess Business Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assess Business Rules": {
+      "main": [
+        [
+          {
+            "node": "Execute DB Inserts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "4"
+}

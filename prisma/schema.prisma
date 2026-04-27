@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountStatus {
+  ACTIVE
+  PAUSED
+}
+
+enum CampaignStatus {
+  ACTIVE
+  PAUSED
+  REMOVED
+}
+
+enum CheckStatus {
+  RUNNING
+  PASSED
+  FAILED
+}
+
+enum CheckTrigger {
+  MANUAL
+  SCHEDULED
+  SEED
+}
+
+enum StatObjectType {
+  ACCOUNT
+  CAMPAIGN
+}
+
+enum IssueSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum LogLevel {
+  INFO
+  WARN
+  ERROR
+}
+
+model Account {
+  id         String        @id @default(cuid())
+  externalId String        @unique
+  name       String
+  status     AccountStatus @default(ACTIVE)
+  csvSource  String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  campaigns  Campaign[]
+  stats      Stats[]
+  checks     AccountCheck[]
+  issues     Issue[]
+  logs       AccountLog[]
+
+  @@index([status])
+  @@map("accounts")
+}
+
+model Campaign {
+  id         String         @id @default(cuid())
+  externalId String         @unique
+  accountId  String
+  name       String
+  status     CampaignStatus @default(ACTIVE)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  account    Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  stats      Stats[]
+  issues     Issue[]
+
+  @@index([accountId])
+  @@index([status])
+  @@map("campaigns")
+}
+
+model Stats {
+  id                 String         @id @default(cuid())
+  accountId          String
+  campaignId         String?
+  externalObjectId   String
+  externalObjectName String
+  externalObjectType  StatObjectType
+  detectedAt         DateTime
+  source             String
+  cost               Float?
+  impressions        Int?
+  clicks             Int?
+  conversions        Int?
+  groupName          String?
+  groupValue         String?
+  groupNameN         String?
+  groupValueN        String?
+  parentObjectType   String?
+  parentObjectId     String?
+  metaValue          String?
+  last7Impressions   Int?
+  prev7Impressions   Int?
+  last7Clicks        Int?
+  prev7Clicks        Int?
+  last7Cost          Float?
+  prev7Cost          Float?
+  last7Conversions   Int?
+  prev7Conversions   Int?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  account            Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  campaign           Campaign?      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([campaignId])
+  @@index([detectedAt])
+  @@index([externalObjectId])
+  @@map("stats")
+}
+
+model AccountCheck {
+  id          String      @id @default(cuid())
+  accountId   String
+  status      CheckStatus @default(RUNNING)
+  triggeredBy CheckTrigger @default(MANUAL)
+  startedAt   DateTime    @default(now())
+  finishedAt  DateTime?
+  summary     Json?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  account     Account     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  issues      Issue[]
+  logs        AccountLog[]
+
+  @@index([accountId])
+  @@index([startedAt])
+  @@map("account_checks")
+}
+
+model Issue {
+  id            String        @id @default(cuid())
+  accountId     String
+  campaignId    String
+  accountCheckId String
+  rule          String
+  severity      IssueSeverity @default(MEDIUM)
+  message       String
+  currentValue  Float?
+  previousValue Float?
+  detectedAt    DateTime      @default(now())
+  details       Json?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  account       Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  campaign      Campaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  accountCheck  AccountCheck  @relation(fields: [accountCheckId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([campaignId])
+  @@index([detectedAt])
+  @@map("issues")
+}
+
+model AccountLog {
+  id            String    @id @default(cuid())
+  accountId     String
+  accountCheckId String
+  level         LogLevel  @default(INFO)
+  message       String
+  meta          Json?
+  createdAt     DateTime  @default(now())
+
+  account       Account     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountCheck  AccountCheck @relation(fields: [accountCheckId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([createdAt])
+  @@map("account_logs")
+}

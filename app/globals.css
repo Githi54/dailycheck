@@ -1,0 +1,164 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  color-scheme: light;
+  --bg: #f8fafc;
+  --bg-soft: #f1f5f9;
+  --panel-border: #e2e8f0;
+  --text: #1e293b;
+  --muted: #64748b;
+  --accent: #0ea5e9;
+  --accent-strong: #0284c7;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --success: #10b981;
+  --radius: 12px;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+body {
+  background: 
+    radial-gradient(circle at top left, rgba(14, 165, 233, 0.05), transparent 25%),
+    linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--accent-strong);
+}
+
+/* ── Layout shell ─────────────────────────────────────────────────────────── */
+
+.app-shell {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
+}
+
+.app-main {
+  margin-top: 32px;
+}
+
+/* ── Header / Nav ─────────────────────────────────────────────────────────── */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 24px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(12px);
+  border-radius: 16px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.brand-logo {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text) !important;
+  letter-spacing: -0.01em;
+}
+
+.nav {
+  display: flex;
+  gap: 8px;
+}
+
+.nav-link {
+  padding: 8px 16px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.nav-link:hover {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.nav-link--active {
+  background: rgba(14, 165, 233, 0.08);
+  color: var(--accent) !important;
+}
+
+/* ── Page header ──────────────────────────────────────────────────────────── */
+
+.page-head {
+  margin-bottom: 32px;
+}
+
+.eyebrow {
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.page-title {
+  margin: 0 0 12px;
+  font-size: 3rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #0f172a;
+}
+
+.page-subtitle {
+  color: var(--muted);
+  max-width: 600px;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* ── antd overrides ───────────────────────────────────────────────────────── */
+
+.ant-card {
+  border-color: var(--panel-border) !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05) !important;
+}
+
+.ant-statistic-content-value {
+  font-weight: 800 !important;
+  letter-spacing: -0.02em;
+}
+
+.ant-table-wrapper {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+}
+
+.ant-tag {
+  border: none !important;
+  font-weight: 600 !important;
+  border-radius: 6px !important;
+}
+
+/* ── Code ───────────────────────────────────────────────────────────── */
+
+pre {
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #334155 !important;
+}

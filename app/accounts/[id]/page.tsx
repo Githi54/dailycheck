@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 
 import { AccountIssuesTable, AccountChecksTable } from "@/features/accounts/components/AccountDetailsTables";
 import { AccountIssueRow, AccountCheckRow } from "@/types";
+import AccountLogsTable, { AccountLogRow } from "@/features/accounts/components/AccountLogsTable";
+import LastCheckStatCard from "@/features/accounts/components/LastCheckStatCard";
 
 export const dynamic = "force-dynamic";
 
@@ -93,6 +95,15 @@ export default async function AccountPage({
     finishedAt: c.finishedAt,
   }));
 
+  const logRows: AccountLogRow[] = account.logs.map((l) => ({
+    id: l.id,
+    createdAt: l.createdAt,
+    level: l.level,
+    message: l.message,
+    meta: l.meta,
+    checkId: l.accountCheckId,
+  }));
+
 
   const tabItems = [
     {
@@ -101,9 +112,9 @@ export default async function AccountPage({
       children: (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {/* Metrics */}
-          <Row gutter={[16, 16]}>
-            <Col xs={24} sm={12} md={6}>
-              <Card>
+          <Row gutter={[16, 16]} align="stretch">
+            <Col xs={24} sm={12} md={6} style={{ display: "flex" }}>
+              <Card style={{ flex: 1 }}>
                 <Statistic
                   title="Account status"
                   value={account.status}
@@ -114,13 +125,13 @@ export default async function AccountPage({
                 />
               </Card>
             </Col>
-            <Col xs={24} sm={12} md={6}>
-              <Card>
+            <Col xs={24} sm={12} md={6} style={{ display: "flex" }}>
+              <Card style={{ flex: 1 }}>
                 <Statistic title="Campaigns" value={account.campaigns.length} />
               </Card>
             </Col>
-            <Col xs={24} sm={12} md={6}>
-              <Card>
+            <Col xs={24} sm={12} md={6} style={{ display: "flex" }}>
+              <Card style={{ flex: 1 }}>
                 <Statistic
                   title="Issues"
                   value={account.issues.length}
@@ -128,26 +139,13 @@ export default async function AccountPage({
                 />
               </Card>
             </Col>
-            <Col xs={24} sm={12} md={6}>
-              <Card>
-                <div className="ant-statistic">
-                  <div className="ant-statistic-title">Last check</div>
-                  <div className="ant-statistic-content" style={{ display: 'flex', alignItems: 'center', gap: 8, height: 42 }}>
-                    <Tag 
-                      color={
-                        latestCheck?.status === "PASSED" ? "success" : 
-                        latestCheck?.status === "FAILED" ? "error" : "default"
-                      }
-                      style={{ fontSize: '0.9rem', padding: '4px 12px' }}
-                    >
-                      {latestCheck?.status ?? "UNKNOWN"}
-                    </Tag>
-                  </div>
-                </div>
-                <div style={{ color: "var(--muted)", fontSize: "0.82rem", marginTop: 8 }}>
-                  {fmtDate(latestCheck?.finishedAt ?? latestCheck?.startedAt)}
-                </div>
-              </Card>
+            <Col xs={24} sm={12} md={6} style={{ display: "flex" }}>
+              <LastCheckStatCard
+                status={latestCheck?.status}
+                dateLabel={
+                  latestCheck ? fmtDate(latestCheck.finishedAt ?? latestCheck.startedAt) : null
+                }
+              />
             </Col>
           </Row>
 
@@ -280,42 +278,7 @@ export default async function AccountPage({
           {account.logs.length === 0 ? (
             <Empty description="No logs yet" />
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {account.logs.map((log) => (
-                <div
-                  key={log.id}
-                  style={{
-                    padding: "12px 16px",
-                    border: "1px solid var(--panel-border)",
-                    borderRadius: 10,
-                    background: "rgba(255,255,255,0.02)",
-                  }}
-                >
-                  <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 4 }}>
-                    <Tag
-                      color={
-                        log.level === "ERROR"
-                          ? "error"
-                          : log.level === "WARN"
-                            ? "warning"
-                            : "success"
-                      }
-                    >
-                      {log.level}
-                    </Tag>
-                    <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>
-                      {fmtDate(log.createdAt)}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: "0.9rem" }}>{log.message}</div>
-                  {log.meta && (
-                    <pre style={{ marginTop: 6, fontSize: "0.8rem" }}>
-                      {JSON.stringify(log.meta, null, 2)}
-                    </pre>
-                  )}
-                </div>
-              ))}
-            </div>
+            <AccountLogsTable data={logRows} />
           )}
         </Card>
       ),

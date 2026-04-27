@@ -53,11 +53,16 @@ const columns: ColumnsType<AccountRow> = [
           : row.latestCheck.status === "FAILED"
             ? "error"
             : "processing";
+      const dateLabel = row.latestCheck.finishedAt ? fmtDate(row.latestCheck.finishedAt) : null;
       return (
         <span>
           <Tag color={color}>{row.latestCheck.status}</Tag>
-          <br />
-          <small style={{ color: "var(--muted)" }}>{fmtDate(row.latestCheck.finishedAt)}</small>
+          {dateLabel && (
+            <>
+              <br />
+              <small style={{ color: "var(--muted)" }}>{dateLabel}</small>
+            </>
+          )}
         </span>
       );
     },

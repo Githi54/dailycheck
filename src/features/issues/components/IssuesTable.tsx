@@ -12,6 +12,7 @@ function fmtDate(value: Date) {
 }
 
 import { IssueRow } from "@/types";
+import LongTextCell from "@/components/LongTextCell";
 
 const columns: ColumnsType<IssueRow> = [
   {
@@ -98,7 +99,20 @@ const columns: ColumnsType<IssueRow> = [
     title: "Message",
     dataIndex: "message",
     key: "message",
-    ellipsis: true,
+    render: (message: string, row) => (
+      <LongTextCell
+        title="Issue message"
+        text={message}
+        meta={{
+          rule: row.rule,
+          severity: row.severity,
+          account: row.accountName,
+          campaign: row.campaignName,
+          currentValue: row.currentValue,
+          previousValue: row.previousValue,
+        }}
+      />
+    ),
   },
 ];
 

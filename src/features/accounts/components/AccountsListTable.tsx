@@ -75,9 +75,11 @@ const columns: ColumnsType<AccountRow> = [
       return (
         <span>
           <Tag color={color}>{row.latestCheckStatus}</Tag>
-          <div style={{ color: "var(--muted)", fontSize: "0.8rem" }}>
-            {fmtDate(row.latestCheckDate)}
-          </div>
+          {row.latestCheckDate && (
+            <div style={{ color: "var(--muted)", fontSize: "0.8rem" }}>
+              {fmtDate(row.latestCheckDate)}
+            </div>
+          )}
         </span>
       );
     },
